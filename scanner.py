@@ -1,0 +1,131 @@
+from scapy.all import *
+import ipaddress
+import sys
+
+route = conf.route.routes
+interface = conf.iface
+
+def my_network() :
+
+    network_route = None
+    for details in route :
+        if details[2] == "0.0.0.0" and details[3] == interface  and details[1] != 4294967295 and details[1] != 4026531840 :
+
+            network_route = details
+
+    if network_route is None :
+        sys.exit("No network found")
+
+
+    reseau = ltoa(network_route[0])
+    mask = ltoa(network_route[1])
+
+    clean_network = ipaddress.ip_network(f"{reseau}/{mask}")
+
+    return clean_network
+
+def my_mac():
+    mac = get_if_hwaddr(interface)
+    print(f"\nYour mac address is : {mac} \n")
+
+
+
+
+
+def network_scan_devices() :
+    print("Please wait a moment...")
+    devices_list = []
+    ans, unans = srp(Ether(dst="ff:ff:ff:ff:ff:ff")/ARP(pdst=str(my_network())), timeout=2,verbose = 0)
+
+
+    for envoye, recu in ans :
+        devices_list.append({"ip": recu[ARP].psrc, "mac": recu[Ether].src})
+
+    return devices_list
+
+def show_devices(devices) :
+
+    print("\nThat's your network IP/MAC composition : \n")
+    for i in devices:
+        print("IP : ", i["ip"],"    /    MAC : ", i["mac"])
+    print("\n")
+
+
+
+def devices_customer(devices) :
+    print("\n")
+    for i in devices :
+        if conf.manufdb._get_manuf(i["mac"]) != i["mac"]:
+            print(conf.manufdb._get_manuf(i["mac"]), ":", i["mac"])
+        else:
+            print(conf.manufdb._get_manuf(i["mac"]), ": Don't know the customer")
+    print("\n")
+
+
+def scan_port(ip, ports) : 
+    print("\n Please wait a moment...")
+    ans, unans = sr(IP(dst=ip)/TCP(sport=RandShort(),dport=ports,flags="S"),timeout=2, verbose=0)
+    for envoye, recu in ans :
+        if TCP in recu :
+            if recu[TCP].flags == "SA" :
+                print(ip, " : ", envoye[TCP].dport)
+    print("\n")
+
+devices = []
+
+while True :
+    print("Welcome To Neo-Scanner -- What do you want to do ? -- : \n\n Press : \n A (to know your network) \n B (to know your mac address) \n C (to know all the devices on your network) \n D (to know the customers of all devices) \n E (to scan ports of devices) \n stop (to end the scrypt)")
+    choice = input("\n you have to choose, enter your choice and press enter : ")
+
+
+    if choice == "A" or choice == "a" :
+        print(f"\n That's your network : {my_network()} \n")
+
+    elif choice == "B" or choice == "b" : 
+        my_mac()
+
+    elif choice == "C" or choice == "c" :
+        devices = network_scan_devices()
+        show_devices(devices)
+
+    elif choice == "D" or choice == "d" :
+        if not devices :
+            devices = network_scan_devices()
+        devices_customer(devices)
+
+    elif choice == "E" or choice == "e" :
+
+        if not devices :
+            devices = network_scan_devices()
+        show_devices(devices)
+        choice_ip = input("Choose an IP in your network composition : ")
+        choice_type_port = input("if you prefer scan one port enter A or if you prefer to choose a range enter B : ")
+
+        if choice_type_port == "A" or choice_type_port == "a"  :
+            choice_one_port = 0
+
+            while choice_one_port < 1 or choice_one_port > 65535 :
+                choice_one_port = int(input("choose one port between 1 and 65 535 : "))
+            scan_port(choice_ip, choice_one_port)
+
+        elif choice_type_port == "B" or choice_type_port == "b"  :
+            first_choice = 0
+            second_choice = 0
+            first_choice = int(input("Choose the first port of your range : "))
+
+            while first_choice  < 1 or first_choice > 65535 :
+                first_choice = int(input("choose one port between 1 and 65 535 : "))
+            second_choice = int(input("Choose the last port of your range : "))
+
+            while second_choice < 1 or second_choice > 65535 :
+                second_choice = int(input("choose one port between 1 and 65 535 : "))
+            scan_port(choice_ip, (first_choice, second_choice))
+        else :
+            print("You don't enter A or B...")
+
+
+    elif choice == "stop" :
+        sys.exit("\n Programm stop.\n")
+
+    else :
+        print("\n Please enter one of the choices on the top... \n")
