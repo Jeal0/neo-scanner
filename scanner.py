@@ -1,6 +1,8 @@
 from scapy.all import *
 import ipaddress
 import sys
+import time
+
 
 route = conf.route.routes
 interface = conf.iface
@@ -73,11 +75,23 @@ def scan_port(ip, ports) :
 
 devices = []
 
+def verif_ip(ip):
+
+    ip = ip.replace(" ","")
+    try : 
+        ipaddress.ip_address(ip)
+    except ValueError :
+        sys.exit(f"\n That's not a correct ip - {ip} - is not correct... \n")
+    return ip
+
+
+
 while True :
+    #Intro
     print("Welcome To Neo-Scanner -- What do you want to do ? -- : \n\n Press : \n A (to know your network) \n B (to know your mac address) \n C (to know all the devices on your network) \n D (to know the customers of all devices) \n E (to scan ports of devices) \n stop (to end the scrypt)")
     choice = input("\n you have to choose, enter your choice and press enter : ")
 
-
+    #premiers choix - premier menu
     if choice == "A" or choice == "a" :
         print(f"\n That's your network : {my_network()} \n")
 
@@ -97,16 +111,19 @@ while True :
 
         if not devices :
             devices = network_scan_devices()
+
         show_devices(devices)
         choice_ip = input("Choose an IP in your network composition : ")
         choice_type_port = input("if you prefer scan one port enter A or if you prefer to choose a range enter B : ")
 
+        #Menu E 
         if choice_type_port == "A" or choice_type_port == "a"  :
             choice_one_port = 0
 
             while choice_one_port < 1 or choice_one_port > 65535 :
                 choice_one_port = int(input("choose one port between 1 and 65 535 : "))
-            scan_port(choice_ip, choice_one_port)
+            scan_port(verif_ip(choice_ip), choice_one_port)
+            
 
         elif choice_type_port == "B" or choice_type_port == "b"  :
             first_choice = 0
@@ -119,7 +136,7 @@ while True :
 
             while second_choice < 1 or second_choice > 65535 :
                 second_choice = int(input("choose one port between 1 and 65 535 : "))
-            scan_port(choice_ip, (first_choice, second_choice))
+            scan_port(verif_ip(choice_ip), (first_choice, second_choice))
         else :
             print("You don't enter A or B...")
 
