@@ -4,8 +4,10 @@ import sys
 import time
 
 
-route = conf.route.routes
+route = conf.route.routes   
 interface = conf.iface
+
+#SCAN RESEAU-----------------------------------------------------------
 
 def my_network() :
 
@@ -26,13 +28,14 @@ def my_network() :
 
     return clean_network
 
+
+#SCAN NOTRE PROPRE MAC-------------------------------------------------
+
 def my_mac():
     mac = get_if_hwaddr(interface)
     print(f"\nYour mac address is : {mac} \n")
 
-
-
-
+#SCAN APPAREILS CONNECTE AU RESEAU--------------------------------------
 
 def network_scan_devices() :
     print("Please wait a moment...")
@@ -45,6 +48,8 @@ def network_scan_devices() :
 
     return devices_list
 
+#AFFICHE LE RECAPITULATIF DES APPAREILS DEJA SCANNE--------------------
+
 def show_devices(devices) :
 
     print("\nThat's your network IP/MAC composition : \n")
@@ -53,6 +58,7 @@ def show_devices(devices) :
     print("\n")
 
 
+#ANALYSE DES INDICES PERMETTANT DE CONNAITRE LE TYPE D'APPAREIL SCANNE
 
 def devices_customer(devices) :
     print("\n")
@@ -63,6 +69,24 @@ def devices_customer(devices) :
             print(conf.manufdb._get_manuf(i["mac"]), ": Don't know the customer")
     print("\n")
 
+def get_ttl(ip):
+            
+    reponse = sr1(IP(dst=ip)/ICMP(), timeout=1, verbose=0)
+    if reponse is None:
+        return None
+    ttl = reponse[IP].ttl
+    return ttl
+
+def guess_os_from_ttl(ttl):
+    if ttl is None:
+        return "unknown"
+    if ttl <= 64:
+        return "Linux / Android / iOS / macOS"
+    if ttl <= 128:
+        return "Windows"
+    return "Network equipment"
+
+#SCAN DE PORTS DES APPAREILS-------------------------------------------
 
 def scan_port(ip, ports) : 
     print("\n Please wait a moment...")
@@ -75,6 +99,8 @@ def scan_port(ip, ports) :
 
 devices = []
 
+#VERIFIE QUE L'IP ENTREE EST CORRECT-----------------------------------
+
 def verif_ip(ip):
 
     ip = ip.replace(" ","")
@@ -84,7 +110,7 @@ def verif_ip(ip):
         sys.exit(f"\n That's not a correct ip - {ip} - is not correct... \n")
     return ip
 
-
+#MENU PRINCIPAL // NAVIGUATION DANS LES DIFFERENTS MENU----------------
 
 while True :
     #Intro
