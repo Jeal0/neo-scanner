@@ -64,9 +64,11 @@ def devices_customer(devices) :
     print("\n")
     for i in devices :
         if conf.manufdb._get_manuf(i["mac"]) != i["mac"]:
-            print(conf.manufdb._get_manuf(i["mac"]), ":", i["mac"])
+            print(f"{conf.manufdb._get_manuf(i["mac"])} : {i["mac"]}")
         else:
-            print(conf.manufdb._get_manuf(i["mac"]), ": Don't know the customer")
+            print(f"{conf.manufdb._get_manuf(i["mac"])} (ip : {i["ip"]}) : Don't know the preparator")
+        ttl_scan = get_ttl(i["ip"])
+        print(f"The ttl is : {ttl_scan} so the os is : {guess_os_from_ttl(ttl_scan)} \n")
     print("\n")
 
 def get_ttl(ip):
