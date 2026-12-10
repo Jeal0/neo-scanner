@@ -88,6 +88,20 @@ def guess_os_from_ttl(ttl):
         return "Windows"
     return "Network equipment"
 
+def verif_ports(ip) :
+    port_use = [3389, 22, 9100, 554, 62078]
+    devices_of_port = ['Windows', 'Linux/serveur', 'imprimante', 'caméra', 'iPhone']
+    print("\n Please wait a moment...")
+    for i in port_use:
+        ans, unans = sr(IP(dst=ip.keys())/TCP(sport=RandShort(),dport=i,flags="S"),timeout=2, verbose=0)
+        for envoye, recu in ans :
+            if TCP in recu :
+                if recu[TCP].flags == "SA" :
+                    print(ip.keys(), " : ", envoye[TCP].dport)
+    print("\n")
+
+
+
 #SCAN DE PORTS DES APPAREILS-------------------------------------------
 
 def scan_port(ip, ports) : 
@@ -134,6 +148,7 @@ while True :
         if not devices :
             devices = network_scan_devices()
         devices_customer(devices)
+        verif_ports(devices)
 
     elif choice == "E" or choice == "e" :
 
