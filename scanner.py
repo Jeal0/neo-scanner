@@ -28,7 +28,6 @@ def my_network() :
 
     return clean_network
 
-
 #SCAN NOTRE PROPRE MAC-------------------------------------------------
 
 def my_mac():
@@ -57,7 +56,6 @@ def show_devices(devices) :
         print("IP : ", i["ip"],"    /    MAC : ", i["mac"])
     print("\n")
 
-
 #ANALYSE DES INDICES PERMETTANT DE CONNAITRE LE TYPE D'APPAREIL SCANNE
 
 def devices_customer(devices) :
@@ -68,6 +66,12 @@ def devices_customer(devices) :
         else:
             print(f"{conf.manufdb._get_manuf(i["mac"])} (ip : {i["ip"]}) : Don't know the preparator")
         ttl_scan = get_ttl(i["ip"])
+        open_ports = verif_ports(i["ip"])
+        if not open_ports :
+            print("No open ports detected")
+        else :
+            for port, type_appareil in open_ports :
+                print(f"Port {port} : {type_appareil} (open)")
         print(f"The ttl is : {ttl_scan} so the os is : {guess_os_from_ttl(ttl_scan)} \n")
     print("\n")
 
@@ -89,18 +93,23 @@ def guess_os_from_ttl(ttl):
     return "Network equipment"
 
 def verif_ports(ip) :
-    port_use = [3389, 22, 9100, 554, 62078]
-    devices_of_port = ['Windows', 'Linux/serveur', 'imprimante', 'caméra', 'iPhone']
-    print("\n Please wait a moment...")
-    for i in port_use:
-        ans, unans = sr(IP(dst=ip.keys())/TCP(sport=RandShort(),dport=i,flags="S"),timeout=2, verbose=0)
-        for envoye, recu in ans :
-            if TCP in recu :
-                if recu[TCP].flags == "SA" :
-                    print(ip.keys(), " : ", envoye[TCP].dport)
-    print("\n")
+    ports_use = {
+        3389: "Windows",
+        22: "Linux/serveur",
+        9100: "imprimante",
+        554: "caméra",
+        62078: "iPhone",
+        80: "Web"
+    }
+    open_ports = []
+    ans, unans = sr(IP(dst=ip)/TCP(sport=RandShort(), dport=list(ports_use.keys()), flags="S"), timeout=2, verbose=0)
+    for envoye, recu in ans :
+        if TCP in recu :
+            if recu[TCP].flags == "SA" :
+                port = envoye[TCP].dport
+                open_ports.append((port, ports_use[port]))
 
-
+    return open_ports
 
 #SCAN DE PORTS DES APPAREILS-------------------------------------------
 
@@ -148,7 +157,6 @@ while True :
         if not devices :
             devices = network_scan_devices()
         devices_customer(devices)
-        verif_ports(devices)
 
     elif choice == "E" or choice == "e" :
 
